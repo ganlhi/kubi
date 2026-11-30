@@ -98,6 +98,13 @@ Quand un nouveau mois est démarré, chaque instance de l'application doit affic
 - L'ordre d'apparition dans l'export est mémorisé à l'import.
 - Pas de catégorisation automatique à l'import en v1.
 
+## Division d'une opération
+- Une opération importée peut être divisée en parts (ex. un prélèvement Amazon regroupant plusieurs commandes saisies en opérations temporaires). Elle est remplacée par des opérations ordinaires `ID#1…ID#N` portant `splitFrom`, et son ID est ajouté à `ignoredIds`. Budgets, mois et statistiques n'ont donc rien de particulier à faire.
+- La somme des parts doit être exactement le montant d'origine, chacune du même signe. Une part liée à une opération temporaire en reprend la description (à défaut le libellé) et la catégorie, et la temporaire disparaît. La première part hérite de ce qui était posé sur l'opération d'origine (description, catégorie, drapeau de changement de mois) ; toutes gardent son mois choisi à la main.
+- Les parts gardent le `seq` de l'opération d'origine ; l'ordre total départage les égalités par ID.
+- Aide au rapprochement : les temporaires de même signe, plus petites, datées de 30 jours avant à 5 jours après, sont proposées. Les combinaisons qui tombent juste sont cherchées (recherche bornée) et la plus proche en date est cochée. Les opérations non catégorisées qu'une combinaison couvre exactement sont signalées (« N divisions possibles »).
+- « Annuler la division » reconstitue l'opération d'origine avec la description et la catégorie de la première part, et la retire de `ignoredIds` ; les temporaires absorbées ne reviennent pas.
+
 ## Mois
 - Ordre total des opérations : date d'opération, puis ordre d'import.
 - En posant le drapeau « Changement de mois », l'utilisateur choisit le mois qui démarre ; défaut = mois de l'opération + 1 si elle tombe après le 15, sinon le mois de l'opération.

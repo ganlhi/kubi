@@ -4,6 +4,7 @@
  * data, so both run the very same rules.
  */
 import { addCategory, addTemporary, deleteCategory, deleteTemporary, mergeDuplicates, setCategory, setDescription, setMonthOverride, setMonthStart, updateCategory } from './edits'
+import { splitOperation, unsplitOperation, type SplitPart } from './split'
 import { addAccountPlan, addFixedItem, deleteAccountPlan, deleteFixedItem, updateAccountPlan, updateFixedItem } from './transfers'
 import type { AccountPlan, Category, DataFile, FixedItem, MonthKey } from './types'
 
@@ -19,6 +20,8 @@ export type Command =
   | { type: 'addTemporary'; id: string; date: string; label: string; amountCents: number }
   | { type: 'deleteTemporary'; id: string }
   | { type: 'mergeDuplicates'; keepId: string; dropId: string }
+  | { type: 'splitOperation'; id: string; parts: SplitPart[] }
+  | { type: 'unsplitOperation'; id: string }
   | { type: 'addCategory'; category: Category }
   | { type: 'updateCategory'; category: Category }
   | { type: 'deleteCategory'; id: string; reassignTo?: string | null }
@@ -53,6 +56,10 @@ export function applyCommand(data: DataFile, cmd: Command): DataFile {
       return deleteTemporary(data, cmd.id)
     case 'mergeDuplicates':
       return mergeDuplicates(data, cmd.keepId, cmd.dropId)
+    case 'splitOperation':
+      return splitOperation(data, cmd.id, cmd.parts)
+    case 'unsplitOperation':
+      return unsplitOperation(data, cmd.id)
     case 'addCategory':
       return addCategory(data, cmd.category)
     case 'updateCategory':
@@ -76,7 +83,7 @@ export function applyCommand(data: DataFile, cmd: Command): DataFile {
 
 const COMMAND_TYPES = new Set<string>([
   'setDescription', 'setCategory', 'setMonthOverride', 'setMonthStart', 'addTemporary', 'deleteTemporary',
-  'mergeDuplicates', 'addCategory', 'updateCategory', 'deleteCategory', 'addAccountPlan', 'updateAccountPlan',
+  'mergeDuplicates', 'splitOperation', 'unsplitOperation', 'addCategory', 'updateCategory', 'deleteCategory', 'addAccountPlan', 'updateAccountPlan',
   'deleteAccountPlan', 'addFixedItem', 'updateFixedItem', 'deleteFixedItem',
 ] satisfies Command['type'][])
 

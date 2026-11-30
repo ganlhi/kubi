@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { summarizeMonth } from '@kubi/domain/budgets'
 import { duplicateCandidates, type DuplicateCandidate } from '@kubi/domain/edits'
+import { splitSuggestions, type SplitPart } from '@kubi/domain/split'
 import { addMonths, calendarMonth, compareOperations, defaultFlagMonth, monthLabel } from '@kubi/domain/months'
 import type { DataFile, MonthKey, Operation } from '@kubi/domain/types'
 import { useKubi } from '../state/store'
@@ -10,6 +11,7 @@ import { BudgetPeek, MobileOperationList, OperationSheet } from './MobileOperati
 import { CategorySelect } from './CategorySelect'
 import { DescriptionInput } from './DescriptionInput'
 import { MonthInput } from './MonthInput'
+import { PartBadge, SplitDialog, SplitSuggestionsDialog } from './SplitDialog'
 import { Modal } from './ui'
 import { useIsMobile } from './useIsMobile'
 import { btn, formatCents, formatDate, input, parseEuros, parseFrenchDate } from './format'
@@ -28,6 +30,8 @@ export function OperationsView({ data, months, month, readOnly }: Props) {
   const [merging, setMerging] = useState(false)
   const [adding, setAdding] = useState(false)
   const [suggesting, setSuggesting] = useState(false)
+  const [splitting, setSplitting] = useState<Operation | null>(null)
+  const [suggestingSplits, setSuggestingSplits] = useState(false)
   const [query, setQuery] = useState('')
   const mobile = useIsMobile()
   // Phone only: the operation open in a sheet, the summary sheet, and the uncategorized filter it offers.
@@ -58,12 +62,16 @@ export function OperationsView({ data, months, month, readOnly }: Props) {
   const descriptions = useMemo(() => rankDescriptions(data.operations), [data.operations])
   // Across all months: the real operation may land in another month than the temporary one.
   const candidates = useMemo(() => duplicateCandidates(data.operations), [data.operations])
+  const splits = useMemo(() => splitSuggestions(data.operations), [data.operations])
 
   const toggle = (id: string) =>
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s.slice(-1), id]))
 
   const picked = selected.map((id) => data.operations.find((o) => o.id === id)).filter((o): o is Operation => !!o)
   const single = picked.length === 1 ? picked[0] : null
+
+  const split = (real: Operation, parts: SplitPart[]) => mutate({ type: 'splitOperation', id: real.id, parts })
+  const unsplit = (part: Operation) => mutate({ type: 'unsplitOperation', id: part.splitFrom! })
 
   const markDuplicates = () => {
     const [a, b] = picked
@@ -112,6 +120,23 @@ export function OperationsView({ data, months, month, readOnly }: Props) {
           Supprimer
         </button>
       )}
+      {single && !single.temporary && !single.splitFrom && (
+        <button className={btn.secondary} disabled={readOnly} onClick={() => setSplitting(single)}>
+          Diviser
+        </button>
+      )}
+      {single?.splitFrom && (
+        <button
+          className={btn.secondary}
+          disabled={readOnly}
+          onClick={() => {
+            unsplit(single)
+            setSelected([])
+          }}
+        >
+          Annuler la division
+        </button>
+      )}
       {picked.length === 2 && (
         <button className={btn.primary} disabled={readOnly} onClick={markDuplicates}>
           Marquer comme doublons
@@ -150,6 +175,30 @@ export function OperationsView({ data, months, month, readOnly }: Props) {
           onMerge={({ real, temporary }) => mutate({ type: 'mergeDuplicates', keepId: real.id, dropId: temporary.id })}
         />
       )}
+      {splitting && (
+        <SplitDialog
+          real={splitting}
+          data={data}
+          descriptions={descriptions}
+          readOnly={readOnly}
+          onClose={() => setSplitting(null)}
+          onSplit={(parts) => {
+            split(splitting, parts)
+            setSplitting(null)
+            setSelected([])
+          }}
+        />
+      )}
+      {suggestingSplits && (
+        <SplitSuggestionsDialog
+          suggestions={splits}
+          data={data}
+          descriptions={descriptions}
+          readOnly={readOnly}
+          onClose={() => setSuggestingSplits(false)}
+          onSplit={split}
+        />
+      )}
       {merging && picked.length === 2 && (
         <MergeDialog
           pair={[picked[0], picked[1]]}
@@ -178,6 +227,14 @@ export function OperationsView({ data, months, month, readOnly }: Props) {
             onClick={() => setSuggesting(true)}
           >
             {suggestionLabel(candidates.length)}
+          </button>
+        )}
+        {splits.length > 0 && !readOnly && (
+          <button
+            className="self-start flex items-center gap-2 rounded-full bg-stone-200 text-stone-800 text-sm font-medium px-3 h-9 cursor-pointer"
+            onClick={() => setSuggestingSplits(true)}
+          >
+            {splitLabel(splits.length)}
           </button>
         )}
         {onlyUncategorized && (
@@ -260,6 +317,14 @@ export function OperationsView({ data, months, month, readOnly }: Props) {
                 setSelected([editingOp.id])
                 setEditing(null)
               }}
+              onSplit={() => {
+                setEditing(null)
+                setSplitting(editingOp)
+              }}
+              onUnsplit={() => {
+                unsplit(editingOp)
+                setEditing(null)
+              }}
             />
           </Modal>
         )}
@@ -281,6 +346,11 @@ export function OperationsView({ data, months, month, readOnly }: Props) {
           {candidates.length > 0 && (
             <button className={btn.secondary} disabled={readOnly} onClick={() => setSuggesting(true)}>
               {suggestionLabel(candidates.length)}
+            </button>
+          )}
+          {splits.length > 0 && (
+            <button className={btn.secondary} disabled={readOnly} onClick={() => setSuggestingSplits(true)}>
+              {splitLabel(splits.length)}
             </button>
           )}
           <button className={btn.secondary} disabled={readOnly} onClick={() => setAdding(true)}>
@@ -353,6 +423,7 @@ function OperationRow({ op, data, descriptions, month, selected, readOnly, onTog
         {op.temporary && (
           <span className="text-xs font-medium text-stone-600 bg-stone-200 rounded px-1.5 py-0.5 mr-2">Temporaire</span>
         )}
+        <PartBadge op={op} data={data} />
         {op.label}
       </span>
       <span
@@ -504,6 +575,7 @@ function MergeDialog({ pair, onClose, onKeep }: {
 }
 
 const suggestionLabel = (n: number) => `${n} doublon${n > 1 ? 's' : ''} possible${n > 1 ? 's' : ''}`
+const splitLabel = (n: number) => `${n} division${n > 1 ? 's' : ''} possible${n > 1 ? 's' : ''}`
 
 const pairKey = ({ temporary, real }: DuplicateCandidate) => `${temporary.id}|${real.id}`
 

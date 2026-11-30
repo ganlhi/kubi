@@ -20,6 +20,8 @@ export interface Operation {
   monthStart?: MonthKey
   /** Entered by hand ahead of the bank export, to be merged into the real one once it arrives. */
   temporary?: true
+  /** Set on each part of a split bank operation: the ID of that operation, now ignored. */
+  splitFrom?: string
 }
 
 export type CategoryKind = 'expense' | 'income' | 'refloat'
