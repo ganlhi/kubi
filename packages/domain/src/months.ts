@@ -19,8 +19,9 @@ export function monthLabel(month: MonthKey): string {
 export const defaultFlagMonth = (date: string): MonthKey =>
   Number(date.slice(8, 10)) > 15 ? addMonths(calendarMonth(date), 1) : calendarMonth(date)
 
+/** The parts of a split operation share its `seq`: their ID settles the order, whatever order they are loaded in. */
 export const compareOperations = (a: Operation, b: Operation): number =>
-  a.date < b.date ? -1 : a.date > b.date ? 1 : a.seq - b.seq
+  a.date < b.date ? -1 : a.date > b.date ? 1 : a.seq - b.seq || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 
 /**
  * The month each operation belongs to. Walking in order, a flag starts its

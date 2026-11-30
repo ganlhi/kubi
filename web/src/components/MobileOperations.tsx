@@ -5,6 +5,7 @@ import type { DataFile, MonthKey, Operation } from '@kubi/domain/types'
 import { useKubi } from '../state/store'
 import { CategorySelect } from './CategorySelect'
 import { DescriptionInput } from './DescriptionInput'
+import { PartBadge } from './SplitDialog'
 import { barClass, formatCents, formatDate, formatRatio } from './format'
 
 const LONG_PRESS_MS = 500
@@ -164,6 +165,7 @@ function MobileRow({ op, data, selecting, selected, onOpen, onToggle }: {
             </span>
           )}
           {op.temporary && <span className="text-xs font-semibold text-stone-600 bg-stone-200 rounded px-1.5 py-0.5 mr-1.5">Temporaire</span>}
+          <PartBadge op={op} data={data} />
           {op.label}
         </span>
         <span className={`truncate text-sm ${category ? 'text-stone-500' : 'text-orange-700'}`}>
@@ -180,7 +182,7 @@ function MobileRow({ op, data, selecting, selected, onOpen, onToggle }: {
 const action = 'w-full min-h-12 flex items-center gap-3 px-1 text-left font-medium border-t border-stone-100 cursor-pointer disabled:opacity-50'
 
 /** Everything one does to an operation on a phone, instead of the inline fields of the desktop row. */
-export function OperationSheet({ op, data, descriptions, month, readOnly, onFlag, onUnflag, onDelete, onSelect }: {
+export function OperationSheet({ op, data, descriptions, month, readOnly, onFlag, onUnflag, onDelete, onSelect, onSplit, onUnsplit }: {
   op: Operation
   data: DataFile
   descriptions: string[]
@@ -190,6 +192,8 @@ export function OperationSheet({ op, data, descriptions, month, readOnly, onFlag
   onUnflag: () => void
   onDelete: () => void
   onSelect: () => void
+  onSplit: () => void
+  onUnsplit: () => void
 }) {
   const mutate = useKubi((s) => s.mutate)
   const own = calendarMonth(op.date)
@@ -264,6 +268,16 @@ export function OperationSheet({ op, data, descriptions, month, readOnly, onFlag
         <button className={action} onClick={onSelect}>
           Sélectionner pour marquer un doublon
         </button>
+        {!op.temporary && !op.splitFrom && (
+          <button className={action} disabled={readOnly} onClick={onSplit}>
+            Diviser l’opération
+          </button>
+        )}
+        {op.splitFrom && (
+          <button className={action} disabled={readOnly} onClick={onUnsplit}>
+            Annuler la division
+          </button>
+        )}
         {op.temporary && (
           <button className={`${action} text-red-700`} disabled={readOnly} onClick={onDelete}>
             Supprimer l’opération temporaire
