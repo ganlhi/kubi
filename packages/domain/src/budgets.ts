@@ -12,6 +12,14 @@ export function budgetStatus(spentCents: number, budgetCents: number): BudgetSta
 
 /** The cap in force for `month`, or null when there is none. */
 export function budgetFor(category: Category, month: MonthKey): number | null {
+  return hasMonthBudget(category, month) ? category.monthBudgets![month] : baseBudgetFor(category, month)
+}
+
+export const hasMonthBudget = (category: Category, month: MonthKey): boolean =>
+  category.monthBudgets !== undefined && month in category.monthBudgets
+
+/** The cap `month` gets from the dated caps, ignoring any single-month one. */
+export function baseBudgetFor(category: Category, month: MonthKey): number | null {
   let cap: number | null = null
   for (const b of category.budgets) if (b.from <= month) cap = b.amountCents
   return cap
@@ -22,6 +30,17 @@ export function withBudgetFrom(category: Category, month: MonthKey, amountCents:
   const budgets = [...category.budgets.filter((b) => b.from !== month), { from: month, amountCents }]
   budgets.sort((a, b) => (a.from < b.from ? -1 : 1))
   return { ...category, budgets }
+}
+
+/** Set the cap for `month` alone; null removes the cap for that month. */
+export const withMonthBudget = (category: Category, month: MonthKey, amountCents: number | null): Category =>
+  ({ ...category, monthBudgets: { ...category.monthBudgets, [month]: amountCents } })
+
+/** Give `month` back the cap of the dated caps. */
+export function withoutMonthBudget(category: Category, month: MonthKey): Category {
+  const monthBudgets = { ...category.monthBudgets }
+  delete monthBudgets[month]
+  return { ...category, monthBudgets }
 }
 
 export interface CategoryBudgetLine {

@@ -282,7 +282,7 @@ export function OperationsView({ data, months, month, readOnly }: Props) {
         )}
         {showSummary && (
           <Modal title={`Synthèse · ${monthLabel(month)}`} onClose={() => setShowSummary(false)}>
-            <BudgetSummary summary={summary} bare />
+            <BudgetSummary summary={summary} categories={data.categories} readOnly={readOnly} bare />
             {summary.uncategorizedCount > 0 && (
               <button
                 className={`${btn.secondary} min-h-11`}
@@ -336,7 +336,7 @@ export function OperationsView({ data, months, month, readOnly }: Props) {
   return (
     <div className="flex flex-col lg:flex-row gap-4 items-start">
       <aside className="w-full lg:w-80 lg:order-2 lg:sticky lg:top-[calc(var(--header-h,0px)+1rem)] shrink-0">
-        <BudgetSummary summary={summary} />
+        <BudgetSummary summary={summary} categories={data.categories} readOnly={readOnly} />
       </aside>
 
       <section className="flex-1 min-w-0 flex flex-col gap-2 w-full">
