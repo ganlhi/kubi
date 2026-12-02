@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CsvFormatError, exportTimestamp, parseAmountCents, parseExport } from './csv'
 import { importRows, operationIds } from './importOps'
 import { addMonths, assignMonths, defaultFlagMonth } from './months'
-import { budgetFor, summarizeMonth, withBudgetFrom } from './budgets'
+import { budgetFor, summarizeMonth, withBudgetFrom, withMonthBudget, withoutMonthBudget } from './budgets'
 import { addTemporary, deleteCategory, deleteTemporary, duplicateCandidates, mergeDuplicates, setDescription } from './edits'
 import { suggestColor } from './colors'
 import { fuzzyMatches, rankDescriptions, suggest } from './suggest'
@@ -135,6 +135,17 @@ describe('budgets', () => {
     expect(budgetFor(c, '2026-02')).toBe(12000)
     expect(budgetFor(c, '2026-04')).toBe(15000)
     expect(budgetFor(withBudgetFrom(c, '2026-05', null), '2026-06')).toBeNull()
+  })
+
+  it('overrides the cap of a single month', () => {
+    const c = withBudgetFrom(books, '2026-01', 12000)
+    const raised = withMonthBudget(c, '2026-03', 20000)
+    expect(budgetFor(raised, '2026-03')).toBe(20000)
+    expect(budgetFor(raised, '2026-02')).toBe(12000)
+    expect(budgetFor(raised, '2026-04')).toBe(12000)
+    expect(budgetFor(withMonthBudget(c, '2026-03', null), '2026-03')).toBeNull()
+    expect(budgetFor(withMonthBudget(books, '2026-03', 5000), '2026-03')).toBe(5000)
+    expect(budgetFor(withoutMonthBudget(raised, '2026-03'), '2026-03')).toBe(12000)
   })
 
   it('summarises a month', () => {

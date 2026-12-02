@@ -115,6 +115,7 @@ Quand un nouveau mois est démarré, chaque instance de l'application doit affic
 - Calculs en net : un remboursement réduit la consommation du budget de sa catégorie.
 - « Participe au budget total » (revenus) et « renflouage » sont exclusifs ; une catégorie de revenus n'a pas de plafond.
 - Les plafonds sont historisés : une modification prend effet à partir d'un mois donné ; les mois passés gardent leur valeur d'alors.
+- Un plafond peut être fixé pour un seul mois (`monthBudgets`), depuis la synthèse : il l'emporte sur l'historique, peut ajouter un plafond à une catégorie qui n'en a pas ou en retirer un (vide), et « Revenir au budget habituel » l'efface.
 - Suppression d'une catégorie utilisée : interdite tant que ses opérations ne sont pas réassignées (ou laissées sans catégorie).
 - Les catégories de renflouage sont exclues du calcul du budget total et affichées séparément.
 - Les opérations sans catégorie comptent dans la consommation du budget total ; la synthèse affiche « N opérations non catégorisées ».

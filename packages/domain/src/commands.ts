@@ -3,7 +3,7 @@
  * command to show it at once; the server applies the same one to the stored
  * data, so both run the very same rules.
  */
-import { addCategory, addTemporary, deleteCategory, deleteTemporary, mergeDuplicates, setCategory, setDescription, setMonthOverride, setMonthStart, updateCategory } from './edits'
+import { addCategory, addTemporary, clearMonthBudget, deleteCategory, deleteTemporary, mergeDuplicates, setCategory, setDescription, setMonthBudget, setMonthOverride, setMonthStart, updateCategory } from './edits'
 import { splitOperation, unsplitOperation, type SplitPart } from './split'
 import { addAccountPlan, addFixedItem, deleteAccountPlan, deleteFixedItem, updateAccountPlan, updateFixedItem } from './transfers'
 import type { AccountPlan, Category, DataFile, FixedItem, MonthKey } from './types'
@@ -25,6 +25,8 @@ export type Command =
   | { type: 'addCategory'; category: Category }
   | { type: 'updateCategory'; category: Category }
   | { type: 'deleteCategory'; id: string; reassignTo?: string | null }
+  | { type: 'setMonthBudget'; id: string; month: MonthKey; amountCents: number | null }
+  | { type: 'clearMonthBudget'; id: string; month: MonthKey }
   | { type: 'addAccountPlan'; id: string; name: string }
   | { type: 'updateAccountPlan'; id: string; patch: Nullable<Partial<Omit<AccountPlan, 'id' | 'items'>>> }
   | { type: 'deleteAccountPlan'; id: string }
@@ -66,6 +68,10 @@ export function applyCommand(data: DataFile, cmd: Command): DataFile {
       return updateCategory(data, cmd.category.id, cmd.category)
     case 'deleteCategory':
       return deleteCategory(data, cmd.id, orUndefined(cmd.reassignTo))
+    case 'setMonthBudget':
+      return setMonthBudget(data, cmd.id, cmd.month, cmd.amountCents)
+    case 'clearMonthBudget':
+      return clearMonthBudget(data, cmd.id, cmd.month)
     case 'addAccountPlan':
       return addAccountPlan(data, cmd.id, cmd.name)
     case 'updateAccountPlan':
@@ -83,7 +89,8 @@ export function applyCommand(data: DataFile, cmd: Command): DataFile {
 
 const COMMAND_TYPES = new Set<string>([
   'setDescription', 'setCategory', 'setMonthOverride', 'setMonthStart', 'addTemporary', 'deleteTemporary',
-  'mergeDuplicates', 'splitOperation', 'unsplitOperation', 'addCategory', 'updateCategory', 'deleteCategory', 'addAccountPlan', 'updateAccountPlan',
+  'mergeDuplicates', 'splitOperation', 'unsplitOperation', 'addCategory', 'updateCategory', 'deleteCategory',
+  'setMonthBudget', 'clearMonthBudget', 'addAccountPlan', 'updateAccountPlan',
   'deleteAccountPlan', 'addFixedItem', 'updateFixedItem', 'deleteFixedItem',
 ] satisfies Command['type'][])
 

@@ -1,3 +1,4 @@
+import { withMonthBudget, withoutMonthBudget } from './budgets'
 import type { Category, CategoryKind, DataFile, MonthKey, Operation } from './types'
 
 const updateOp = (data: DataFile, id: string, patch: (op: Operation) => Operation): DataFile => ({
@@ -108,10 +109,24 @@ export function updateCategory(data: DataFile, id: string, patch: Partial<Omit<C
       const next = { ...c, ...patch }
       // Only expenses have a cap.
       const kind: CategoryKind = next.kind
-      return kind === 'expense' ? next : { ...next, budgets: [] }
+      return kind === 'expense' ? next : { ...next, budgets: [], monthBudgets: undefined }
     }),
   }
 }
+
+export function setMonthBudget(data: DataFile, id: string, month: MonthKey, amountCents: number | null): DataFile {
+  return mapExpenseCategory(data, id, (c) => withMonthBudget(c, month, amountCents))
+}
+
+export function clearMonthBudget(data: DataFile, id: string, month: MonthKey): DataFile {
+  return mapExpenseCategory(data, id, (c) => withoutMonthBudget(c, month))
+}
+
+/** Only expenses have a cap. */
+const mapExpenseCategory = (data: DataFile, id: string, edit: (c: Category) => Category): DataFile => ({
+  ...data,
+  categories: data.categories.map((c) => (c.id === id && c.kind === 'expense' ? edit(c) : c)),
+})
 
 export const categoryUsage = (data: DataFile, id: string): number =>
   data.operations.filter((o) => o.categoryId === id).length

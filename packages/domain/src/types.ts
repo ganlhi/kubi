@@ -42,6 +42,8 @@ export interface Category {
   kind: CategoryKind
   /** Caps, oldest first. Only meaningful for `expense`. */
   budgets: BudgetPeriod[]
+  /** Caps for a single month, winning over `budgets`; null means no cap that month. */
+  monthBudgets?: Record<MonthKey, number | null>
 }
 
 export interface DataFile {

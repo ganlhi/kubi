@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { budgetFor, withBudgetFrom } from '@kubi/domain/budgets'
+import { baseBudgetFor, budgetFor, withBudgetFrom } from '@kubi/domain/budgets'
 import { suggestColor } from '@kubi/domain/colors'
 import { categoryUsage } from '@kubi/domain/edits'
 import { monthLabel } from '@kubi/domain/months'
@@ -88,7 +88,7 @@ function CategoryDialog({ category, existing, month, onClose, onSave }: {
   const [name, setName] = useState(category?.name ?? '')
   const [color, setColor] = useState(category?.color ?? suggestColor(existing.map((c) => c.color)))
   const [kind, setKind] = useState<CategoryKind>(category?.kind ?? 'expense')
-  const current = category ? budgetFor(category, month) : null
+  const current = category ? baseBudgetFor(category, month) : null
   const [cap, setCap] = useState(current === null ? '' : String(current / 100).replace('.', ','))
   const [from, setFrom] = useState(month)
 
@@ -97,7 +97,7 @@ function CategoryDialog({ category, existing, month, onClose, onSave }: {
   const duplicate = existing.some((c) => c.id !== category?.id && c.name.trim().toLowerCase() === name.trim().toLowerCase())
 
   const submit = () => {
-    let next: Category = { id: category?.id ?? crypto.randomUUID(), name: name.trim(), color, kind, budgets: category?.budgets ?? [] }
+    let next: Category = { ...category, id: category?.id ?? crypto.randomUUID(), name: name.trim(), color, kind, budgets: category?.budgets ?? [] }
     if (kind === 'expense' && capCents !== current) next = withBudgetFrom(next, from, capCents)
     onSave(next)
   }

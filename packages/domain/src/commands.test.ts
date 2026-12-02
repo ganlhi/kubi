@@ -22,6 +22,13 @@ describe('commands', () => {
     expect(data.operations[1]).toMatchObject({ description: 'Roman', categoryId: 'c1' })
   })
 
+  it('sets and clears the cap of a single month', () => {
+    const none = applyCommand(base(), roundTrip({ type: 'setMonthBudget', id: 'c1', month: '2026-10', amountCents: null }))
+    expect(none.categories[0].monthBudgets).toEqual({ '2026-10': null })
+    const cleared = applyCommand(none, { type: 'clearMonthBudget', id: 'c1', month: '2026-10' })
+    expect(cleared.categories[0].monthBudgets).toEqual({})
+  })
+
   it('unsets with null or a missing field', () => {
     expect(applyCommand(base(), roundTrip({ type: 'setCategory', id: 'o1' })).operations[0].categoryId).toBeUndefined()
     expect(applyCommand(base(), { type: 'setCategory', id: 'o1', categoryId: null }).operations[0].categoryId).toBeUndefined()
