@@ -118,8 +118,9 @@ Quand un nouveau mois est démarré, chaque instance de l'application doit affic
 - Un plafond peut être fixé pour un seul mois (`monthBudgets`), depuis la synthèse : il l'emporte sur l'historique, peut ajouter un plafond à une catégorie qui n'en a pas ou en retirer un (vide), et « Revenir au budget habituel » l'efface.
 - Suppression d'une catégorie utilisée : interdite tant que ses opérations ne sont pas réassignées (ou laissées sans catégorie).
 - Les catégories de renflouage sont exclues du calcul du budget total et affichées séparément.
+- Ajustement au solde réel : depuis la synthèse, l'utilisateur déclare le solde réel du compte ; l'écart avec la somme des opérations du mois est le solde au début du mois (positif ou négatif), ajouté au budget total de ce mois. C'est ce solde de départ qui est stocké (`openingBalances`, par mois), pas le solde déclaré : les opérations suivantes ne le modifient pas. Les renflouages comptent dans le solde calculé (pas dans le budget total), les opérations temporaires non (la banque ne les a pas encore vues).
 - Les opérations sans catégorie comptent dans la consommation du budget total ; la synthèse affiche « N opérations non catégorisées ».
 
 ## Statistiques et bilan
-- Vue Statistiques : tableau catégorie × mois (% consommé, statut OK/Alerte/Dépassé) sur 12 mois glissants ; graphique budget total (revenus vs consommé) par mois ; histogramme des renflouages par mois.
+- Vue Statistiques : tableau catégorie × mois (% consommé, statut OK/Alerte/Dépassé) sur 12 mois glissants ; graphique budget total (revenus et solde de départ, vs consommé) par mois ; histogramme des renflouages par mois.
 - Bilan : affiché dès qu'une instance détecte un mois plus récent que le dernier bilan vu dans ce navigateur ; ne présente que le dernier mois terminé (les mois sautés restent consultables dans les Statistiques).

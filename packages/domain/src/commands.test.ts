@@ -29,6 +29,12 @@ describe('commands', () => {
     expect(cleared.categories[0].monthBudgets).toEqual({})
   })
 
+  it('sets and forgets an opening balance', () => {
+    const set = applyCommand(base(), roundTrip({ type: 'setOpeningBalance', month: '2026-10', amountCents: -10000 }))
+    expect(set.openingBalances).toEqual({ '2026-10': -10000 })
+    expect(applyCommand(set, roundTrip({ type: 'setOpeningBalance', month: '2026-10', amountCents: null })).openingBalances).toEqual({})
+  })
+
   it('unsets with null or a missing field', () => {
     expect(applyCommand(base(), roundTrip({ type: 'setCategory', id: 'o1' })).operations[0].categoryId).toBeUndefined()
     expect(applyCommand(base(), { type: 'setCategory', id: 'o1', categoryId: null }).operations[0].categoryId).toBeUndefined()

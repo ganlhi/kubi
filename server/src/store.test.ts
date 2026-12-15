@@ -17,6 +17,7 @@ const data = (): DataFile => ({
   ],
   nextSeq: 2,
   accountPlans: [],
+  openingBalances: { '2026-09': 5000 },
 })
 
 describe('diff', () => {
@@ -56,6 +57,18 @@ describe('repo', () => {
     const repo = createRepo(store)
     await repo.update(() => ({ after: data() }))
     expect((await createRepo(store).current()).data).toEqual(data())
+  })
+
+  it('stores and forgets opening balances', async () => {
+    const store = createMemoryStore()
+    const repo = createRepo(store)
+    await repo.update(() => ({ after: data() }))
+    const set = (month: string, amountCents: number | null) =>
+      repo.update((s) => ({ after: applyCommand(s.data, { type: 'setOpeningBalance', month, amountCents }) }))
+    await set('2026-10', -10000)
+    expect((await createRepo(store).current()).data.openingBalances).toEqual({ '2026-09': 5000, '2026-10': -10000 })
+    await set('2026-09', null)
+    expect((await createRepo(store).current()).data.openingBalances).toEqual({ '2026-10': -10000 })
   })
 
   it('replays a change on top of someone else’s write', async () => {

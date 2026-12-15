@@ -139,3 +139,11 @@ export function deleteCategory(data: DataFile, id: string, reassignTo: string | 
     operations: data.operations.map((o) => (o.categoryId === id ? { ...o, categoryId: reassignTo } : o)),
   }
 }
+
+/** Set what the account held when `month` started; null forgets it. */
+export function setOpeningBalance(data: DataFile, month: MonthKey, amountCents: number | null): DataFile {
+  const openingBalances = { ...data.openingBalances }
+  if (amountCents === null) delete openingBalances[month]
+  else openingBalances[month] = amountCents
+  return { ...data, openingBalances }
+}

@@ -3,7 +3,7 @@
  * development go through the same diffs. Lost on restart.
  */
 import type { AccountPlan, Category, Operation } from '@kubi/domain/types'
-import { assembleData, diffData, normalizeEmail, type Alert, type Meta, type Positioned, type Store, type Writes } from './store'
+import { assembleData, diffData, normalizeEmail, type Alert, type Meta, type OpeningBalance, type Positioned, type Store, type Writes } from './store'
 
 const apply = <T>(target: Map<string, T>, writes: Writes<T>) => {
   for (const [k, v] of writes) {
@@ -20,6 +20,7 @@ export function createMemoryStore(): Store {
   const categories = new Map<string, Positioned<Category>>()
   const ignoredIds = new Map<string, { id: string }>()
   const accountPlans = new Map<string, Positioned<AccountPlan>>()
+  const openingBalances = new Map<string, OpeningBalance>()
   const alerts = new Map<string, Alert>()
   const members = new Map<string, string>()
   let lock: { owner: string; expiresAt: number } | null = null
@@ -39,6 +40,7 @@ export function createMemoryStore(): Store {
           categories: [...categories.values()],
           ignoredIds: [...ignoredIds.values()].map((x) => x.id),
           accountPlans: [...accountPlans.values()],
+          openingBalances: [...openingBalances.values()],
         }),
       }),
 
@@ -49,6 +51,7 @@ export function createMemoryStore(): Store {
       apply(categories, diff.categories)
       apply(ignoredIds, diff.ignoredIds)
       apply(accountPlans, diff.accountPlans)
+      apply(openingBalances, diff.openingBalances)
       Object.assign(config, diff.config)
       if (change.meta) meta = { ...meta, ...structuredClone(change.meta) }
       for (const a of change.addAlerts ?? []) {

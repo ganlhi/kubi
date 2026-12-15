@@ -57,6 +57,11 @@ export interface DataFile {
   nextSeq: number
   /** Transfer planning, unrelated to operations; absent from files written before it existed. */
   accountPlans?: AccountPlan[]
+  /**
+   * What the account held when each month started, worked out from the real
+   * balance the user declared. Added to that month's total budget.
+   */
+  openingBalances?: Record<MonthKey, number>
 }
 
 /** A recurring amount, always positive; `direction` says which way it moves. */

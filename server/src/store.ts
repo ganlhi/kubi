@@ -3,15 +3,15 @@
  * memory in tests and local development.
  *
  * The app thinks in whole `DataFile`s, as it did when the data was one JSON
- * file; the store keeps one document per operation, category, ignored ID and
- * account plan. `diffData` bridges the two: it turns "the data before" and
+ * file; the store keeps one document per operation, category, ignored ID,
+ * account plan and opening balance. `diffData` bridges the two: it turns "the data before" and
  * "the data after" into the few documents to write or delete.
  *
  * Every write bumps a single version counter, checked in the same transaction:
  * a write based on stale data is refused, and the caller retries on fresh data.
  */
 import { createHash } from 'node:crypto'
-import type { AccountPlan, Category, DataFile, Operation } from '@kubi/domain/types'
+import type { AccountPlan, Category, DataFile, MonthKey, Operation } from '@kubi/domain/types'
 import type { DriveFolder } from './driveClient'
 
 export interface Meta {
@@ -77,11 +77,17 @@ export type Writes<T> = Map<string, T | null>
 /** Categories and plans keep their order through `pos`. */
 export type Positioned<T> = T & { pos: number }
 
+export interface OpeningBalance {
+  month: MonthKey
+  amountCents: number
+}
+
 export interface DataDiff {
   operations: Writes<Operation>
   categories: Writes<Positioned<Category>>
   ignoredIds: Writes<{ id: string }>
   accountPlans: Writes<Positioned<AccountPlan>>
+  openingBalances: Writes<OpeningBalance>
   /** Fields of the config document to set; `accountNumber: null` clears it. */
   config: { accountNumber?: string | null; nextSeq?: number }
 }
@@ -111,6 +117,8 @@ export function diffData(before: DataFile, after: DataFile): DataDiff {
   const config: DataDiff['config'] = {}
   if (before.accountNumber !== after.accountNumber) config.accountNumber = after.accountNumber ?? null
   if (before.nextSeq !== after.nextSeq) config.nextSeq = after.nextSeq
+  const balances = (data: DataFile): OpeningBalance[] =>
+    Object.entries(data.openingBalances ?? {}).map(([month, amountCents]) => ({ month, amountCents }))
   const ignored = (ids: string[]) => ids.map((id) => ({ id }))
   return {
     operations: before.operations === after.operations ? new Map() : diffById(before.operations, after.operations, (o) => docId(o.id), (o) => o),
@@ -118,12 +126,13 @@ export function diffData(before: DataFile, after: DataFile): DataDiff {
     ignoredIds:
       before.ignoredIds === after.ignoredIds ? new Map() : diffById(ignored(before.ignoredIds), ignored(after.ignoredIds), (x) => docId(x.id), (x) => x),
     accountPlans: diffById(before.accountPlans ?? [], after.accountPlans ?? [], (p) => p.id, (p, pos) => ({ ...p, pos }), true),
+    openingBalances: diffById(balances(before), balances(after), (b) => b.month, (b) => b),
     config,
   }
 }
 
 export const isEmptyDiff = (d: DataDiff): boolean =>
-  d.operations.size + d.categories.size + d.ignoredIds.size + d.accountPlans.size === 0 && Object.keys(d.config).length === 0
+  d.operations.size + d.categories.size + d.ignoredIds.size + d.accountPlans.size + d.openingBalances.size === 0 && Object.keys(d.config).length === 0
 
 const byPos = <T extends { pos: number }>(items: T[]): Omit<T, 'pos'>[] =>
   [...items].sort((a, b) => a.pos - b.pos).map((item) => {
@@ -140,6 +149,7 @@ export function assembleData(parts: {
   categories: Positioned<Category>[]
   ignoredIds: string[]
   accountPlans: Positioned<AccountPlan>[]
+  openingBalances: OpeningBalance[]
 }): DataFile {
   return {
     schema: 1,
@@ -149,6 +159,7 @@ export function assembleData(parts: {
     ignoredIds: [...parts.ignoredIds].sort(),
     nextSeq: parts.nextSeq,
     accountPlans: byPos(parts.accountPlans) as AccountPlan[],
+    openingBalances: Object.fromEntries(parts.openingBalances.map((b) => [b.month, b.amountCents])),
   }
 }
 

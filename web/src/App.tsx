@@ -118,7 +118,7 @@ function Main({ onChooseFolder }: { onChooseFolder: () => void }) {
   const latest = monthList[0]
   const previous = monthList[1]
   const review = useMemo(
-    () => (data && latest && previous && reviewSeen !== latest ? summarizeMonth(previous, data.operations, months, data.categories) : null),
+    () => (data && latest && previous && reviewSeen !== latest ? summarizeMonth(previous, data.operations, months, data.categories, data.openingBalances) : null),
     [data, latest, previous, reviewSeen, months],
   )
 

@@ -58,7 +58,7 @@ export function OperationsView({ data, months, month, readOnly }: Props) {
       onChange={(e) => setQuery(e.target.value)}
     />
   )
-  const summary = useMemo(() => summarizeMonth(month, data.operations, months, data.categories), [month, data, months])
+  const summary = useMemo(() => summarizeMonth(month, data.operations, months, data.categories, data.openingBalances), [month, data, months])
   const descriptions = useMemo(() => rankDescriptions(data.operations), [data.operations])
   // Across all months: the real operation may land in another month than the temporary one.
   const candidates = useMemo(() => duplicateCandidates(data.operations), [data.operations])
