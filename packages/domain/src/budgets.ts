@@ -55,8 +55,15 @@ export interface CategoryBudgetLine {
 export interface MonthSummary {
   month: MonthKey
   lines: CategoryBudgetLine[]
-  /** Sum of operations in income categories. */
+  /** Sum of operations in income categories, plus the opening balance when there is one. */
   totalBudgetCents: number
+  /** What the account held when the month started; undefined until the user declares a real balance. */
+  openingBalanceCents: number | undefined
+  /**
+   * How much the month moved the account: every operation but the temporary
+   * ones, which the bank has not seen yet. Refloats count, unlike in the total budget.
+   */
+  bankMovementCents: number
   /** Net spent by everything that is neither income nor refloat, uncategorised included. */
   totalSpentCents: number
   totalRatio: number
@@ -65,15 +72,22 @@ export interface MonthSummary {
   uncategorizedCount: number
 }
 
+/** The opening balance that makes the month's operations end on the real balance of the account. */
+export const openingBalanceFrom = (realBalanceCents: number, summary: MonthSummary): number =>
+  realBalanceCents - summary.bankMovementCents
+
 export function summarizeMonth(
   month: MonthKey,
   operations: Operation[],
   months: Map<string, MonthKey>,
   categories: Category[],
+  openingBalances: Record<MonthKey, number> | undefined,
 ): MonthSummary {
   const byId = new Map(categories.map((c) => [c.id, c]))
   const spentByCategory = new Map<string, number>()
-  let totalBudgetCents = 0
+  const openingBalanceCents = openingBalances?.[month]
+  let totalBudgetCents = openingBalanceCents ?? 0
+  let bankMovementCents = 0
   let totalSpentCents = 0
   let refloatCents = 0
   let uncategorizedCount = 0
@@ -82,6 +96,7 @@ export function summarizeMonth(
     if (months.get(op.id) !== month) continue
     const category = op.categoryId ? byId.get(op.categoryId) : undefined
     if (!category) uncategorizedCount++
+    if (!op.temporary) bankMovementCents += op.amountCents
     if (category?.kind === 'income') {
       totalBudgetCents += op.amountCents
     } else if (category?.kind === 'refloat') {
@@ -111,8 +126,11 @@ export function summarizeMonth(
     month,
     lines,
     totalBudgetCents,
+    openingBalanceCents,
+    bankMovementCents,
     totalSpentCents,
-    totalRatio: totalBudgetCents > 0 ? totalSpentCents / totalBudgetCents : totalSpentCents > 0 ? Infinity : 0,
+    // An overdrawn opening balance can take the total budget below zero.
+    totalRatio: totalBudgetCents > 0 ? totalSpentCents / totalBudgetCents : totalSpentCents > totalBudgetCents ? Infinity : 0,
     totalStatus: budgetStatus(totalSpentCents, totalBudgetCents),
     refloatCents,
     uncategorizedCount,

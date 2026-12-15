@@ -27,7 +27,7 @@ export function StatsView({ data, months }: { data: DataFile; months: Map<string
       monthsWithOperations(months)
         .slice(0, 12)
         .reverse()
-        .map((m) => summarizeMonth(m, data.operations, months, data.categories)),
+        .map((m) => summarizeMonth(m, data.operations, months, data.categories, data.openingBalances)),
     [data, months],
   )
   const capped = data.categories.filter((c) => summaries.some((s) => s.lines.some((l) => l.category.id === c.id)))
@@ -51,7 +51,7 @@ export function StatsView({ data, months }: { data: DataFile; months: Map<string
     ? Array.from({ length: 12 }, (_, i) => addMonths(latest, i - 11)).map((m) => {
         const s = summaries.find((x) => x.month === m)
         return s
-          ? { mois: short(m), Revenus: euros(s.totalBudgetCents), Consommé: euros(s.totalSpentCents), Renflouage: euros(s.refloatCents) }
+          ? { mois: short(m), 'Budget total': euros(s.totalBudgetCents), Consommé: euros(s.totalSpentCents), Renflouage: euros(s.refloatCents) }
           : { mois: short(m) }
       })
     : []
@@ -97,7 +97,7 @@ export function StatsView({ data, months }: { data: DataFile; months: Map<string
             <YAxis fontSize={12} />
             <Tooltip formatter={(v) => formatCents(Number(v) * 100)} />
             <Legend />
-            <Bar dataKey="Revenus" fill="#10b981" />
+            <Bar dataKey="Budget total" fill="#10b981" />
             <Bar dataKey="Consommé" fill="#f97316" />
           </BarChart>
         </ResponsiveContainer>

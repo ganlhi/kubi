@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CsvFormatError, exportTimestamp, parseAmountCents, parseExport } from './csv'
 import { importRows, operationIds } from './importOps'
 import { addMonths, assignMonths, defaultFlagMonth } from './months'
-import { budgetFor, summarizeMonth, withBudgetFrom, withMonthBudget, withoutMonthBudget } from './budgets'
+import { budgetFor, openingBalanceFrom, summarizeMonth, withBudgetFrom, withMonthBudget, withoutMonthBudget } from './budgets'
 import { addTemporary, deleteCategory, deleteTemporary, duplicateCandidates, mergeDuplicates, setDescription } from './edits'
 import { suggestColor } from './colors'
 import { fuzzyMatches, rankDescriptions, suggest } from './suggest'
@@ -160,7 +160,7 @@ describe('budgets', () => {
       op('other', '2026-09-30', -99999, { categoryId: 'books' }),
     ]
     const months = assignMonths(ops)
-    const s = summarizeMonth('2026-10', ops, months, [capped, salary, refloat])
+    const s = summarizeMonth('2026-10', ops, months, [capped, salary, refloat], undefined)
     expect(s.lines).toHaveLength(1)
     expect(s.lines[0]).toMatchObject({ spentCents: 9000, budgetCents: 10000, status: 'alert' })
     expect(s.totalBudgetCents).toBe(280000)
@@ -168,6 +168,42 @@ describe('budgets', () => {
     expect(s.totalRatio).toBe(0.5)
     expect(s.refloatCents).toBe(30000)
     expect(s.uncategorizedCount).toBe(1)
+  })
+
+  describe('opening balance', () => {
+    const summary = (ops: Operation[], opening?: Record<string, number>) =>
+      summarizeMonth('2026-10', ops, assignMonths(ops), [books, salary, refloat], opening)
+    const ops = [
+      op('s1', '2026-10-01', 200000, { categoryId: 'salary' }),
+      op('s2', '2026-10-02', 100000, { categoryId: 'salary' }),
+      op('b', '2026-10-03', -10000, { categoryId: 'books' }),
+    ]
+    const adjusted = (list: Operation[], real: number) => summary(list, { '2026-10': openingBalanceFrom(real, summary(list)) })
+
+    it('brings the total budget in line with the real balance, below or above', () => {
+      expect(adjusted(ops, 280000)).toMatchObject({ openingBalanceCents: -10000, totalBudgetCents: 290000, totalSpentCents: 10000 })
+      expect(adjusted(ops, 310000)).toMatchObject({ openingBalanceCents: 20000, totalBudgetCents: 320000, totalSpentCents: 10000 })
+    })
+
+    it('does not depend on an adjustment already made', () => {
+      const s = adjusted(ops, 280000)
+      expect(openingBalanceFrom(310000, s)).toBe(20000)
+    })
+
+    it('leaves refloats out of the budget though they raised the real balance', () => {
+      const withRefloat = [...ops, op('r', '2026-10-04', 5000, { categoryId: 'refloat' })]
+      expect(adjusted(withRefloat, 285000)).toMatchObject({ openingBalanceCents: -10000, totalBudgetCents: 290000 })
+    })
+
+    it('leaves temporary operations out of what the bank should show', () => {
+      const withTemporary = [...ops, op('t', '2026-10-04', -5000, { temporary: true })]
+      expect(adjusted(withTemporary, 280000)).toMatchObject({ openingBalanceCents: -10000, totalSpentCents: 15000 })
+    })
+
+    it('touches no other month, and copes with a total budget below zero', () => {
+      expect(summary(ops, { '2026-09': 5000 })).toMatchObject({ openingBalanceCents: undefined, totalBudgetCents: 300000 })
+      expect(summary([], { '2026-10': -5000 })).toMatchObject({ totalRatio: Infinity, totalStatus: 'over' })
+    })
   })
 })
 

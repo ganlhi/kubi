@@ -5,7 +5,7 @@
  */
 import { FieldValue, type DocumentData, type Firestore, type Transaction } from 'firebase-admin/firestore'
 import type { AccountPlan, Category, Operation } from '@kubi/domain/types'
-import { assembleData, diffData, normalizeEmail, type Alert, type Meta, type Positioned, type Store, type Writes } from './store'
+import { assembleData, diffData, normalizeEmail, type Alert, type Meta, type OpeningBalance, type Positioned, type Store, type Writes } from './store'
 
 export function createFirestoreStore(db: Firestore): Store {
   const configRef = db.doc('meta/config')
@@ -26,12 +26,13 @@ export function createFirestoreStore(db: Firestore): Store {
     load: () =>
       db.runTransaction(
         async (tx) => {
-          const [config, operations, categories, ignoredIds, accountPlans, alerts] = await Promise.all([
+          const [config, operations, categories, ignoredIds, accountPlans, openingBalances, alerts] = await Promise.all([
             tx.get(configRef),
             tx.get(col('operations')),
             tx.get(col('categories')),
             tx.get(col('ignoredIds')),
             tx.get(col('accountPlans')),
+            tx.get(col('openingBalances')),
             tx.get(col('alerts')),
           ])
           const c = config.data() ?? {}
@@ -46,6 +47,7 @@ export function createFirestoreStore(db: Firestore): Store {
               categories: docs<Positioned<Category>>(categories),
               ignoredIds: docs<{ id: string }>(ignoredIds).map((x) => x.id),
               accountPlans: docs<Positioned<AccountPlan>>(accountPlans),
+              openingBalances: docs<OpeningBalance>(openingBalances),
             }),
           }
         },
@@ -61,6 +63,7 @@ export function createFirestoreStore(db: Firestore): Store {
         write(tx, 'categories', diff.categories)
         write(tx, 'ignoredIds', diff.ignoredIds)
         write(tx, 'accountPlans', diff.accountPlans)
+        write(tx, 'openingBalances', diff.openingBalances)
         const config: DocumentData = { version: version + 1, ...change.meta }
         if (diff.config.nextSeq !== undefined) config.nextSeq = diff.config.nextSeq
         if (diff.config.accountNumber !== undefined) config.accountNumber = diff.config.accountNumber ?? FieldValue.delete()
